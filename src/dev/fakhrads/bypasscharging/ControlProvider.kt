@@ -58,6 +58,15 @@ class ControlProvider : ContentProvider() {
                 METHOD_SET_GAME_HOLD -> result(control.setGameHold(args.getBoolean(KEY_ENABLED)))
                 METHOD_SET_LIMIT ->
                     result(control.setLimit(args.getBoolean(KEY_ENABLED), args.getInt(KEY_WATTS)))
+                METHOD_SET_FAST_MODE ->
+                    result(control.setFastChargeMode(
+                        args.getInt(KEY_FAST_MODE, ChargingState.FAST_MODE_ADAPTIVE),
+                        args.getInt(KEY_WATTS, ChargeLimit.DEFAULT_WATTS),
+                    ))
+                METHOD_SET_SMART_LIMIT ->
+                    result(control.setSmartLimit(args.getInt(KEY_SMART_LIMIT, BypassCharging.SMART_LIMIT)))
+                METHOD_SET_TEMP_PAUSE ->
+                    result(control.setTempPause(args.getBoolean(KEY_ENABLED)))
                 else -> throw IllegalArgumentException("Unknown method $method")
             }
         } finally {
@@ -82,12 +91,20 @@ class ControlProvider : ContentProvider() {
             putInt(KEY_MODE, s.mode)
             putInt(KEY_ACTIVE_LIMIT, s.activeLimit)
             putInt(KEY_SMART_LIMIT, s.smartLimit)
+            putInt(KEY_MIN_SMART_LIMIT, s.minSmartLimit)
+            putInt(KEY_MAX_SMART_LIMIT, s.maxSmartLimit)
+            putInt(KEY_STEP_SMART_LIMIT, s.stepSmartLimit)
             putBoolean(KEY_GAME_HOLD, s.gameLimit >= 0)
             putInt(KEY_GAME_LIMIT, s.gameLimit)
             putBoolean(KEY_HOLDING, s.holding)
             putBoolean(KEY_BLOCKED_BY_OTHER, s.blockedByOther)
             putBoolean(KEY_HOLD_IGNORED, s.holdIgnored)
+            putInt(KEY_FAST_MODE, s.fastChargeMode)
+            putInt(KEY_ADAPTIVE_LIMIT_MA, s.adaptiveLimitMa)
+            putBoolean(KEY_ADAPTIVE_PAUSED, s.adaptivePaused)
             putBoolean(KEY_COOL_ENABLED, s.coolEnabled)
+            putBoolean(KEY_TEMP_PAUSE_ENABLED, s.tempPauseEnabled)
+            putBoolean(KEY_TEMP_PAUSED, s.tempPaused)
             putBoolean(KEY_LIMIT_SUPPORTED, s.limitSupported)
             putBoolean(KEY_LIMIT_ENABLED, s.limitEnabled)
             putInt(KEY_WATTS, s.watts)
@@ -130,6 +147,9 @@ class ControlProvider : ContentProvider() {
         const val METHOD_SET_MODE = "set_mode"
         const val METHOD_SET_COOL = "set_cool"
         const val METHOD_SET_LIMIT = "set_limit"
+        const val METHOD_SET_FAST_MODE = "set_fast_mode"
+        const val METHOD_SET_SMART_LIMIT = "set_smart_limit"
+        const val METHOD_SET_TEMP_PAUSE = "set_temp_pause"
         const val METHOD_SET_GAME_HOLD = "set_game_hold"
         const val KEY_OK = "ok"
         const val KEY_ERROR = "error"
@@ -139,12 +159,20 @@ class ControlProvider : ContentProvider() {
         const val KEY_MODE = "mode"
         const val KEY_ACTIVE_LIMIT = "active_limit"
         const val KEY_SMART_LIMIT = "smart_limit"
+        const val KEY_MIN_SMART_LIMIT = "min_smart_limit"
+        const val KEY_MAX_SMART_LIMIT = "max_smart_limit"
+        const val KEY_STEP_SMART_LIMIT = "step_smart_limit"
         const val KEY_GAME_HOLD = "game_hold"
         const val KEY_GAME_LIMIT = "game_limit"
         const val KEY_HOLDING = "holding"
         const val KEY_BLOCKED_BY_OTHER = "blocked_by_other"
         const val KEY_HOLD_IGNORED = "hold_ignored"
+        const val KEY_FAST_MODE = "fast_mode"
+        const val KEY_ADAPTIVE_LIMIT_MA = "adaptive_limit_ma"
+        const val KEY_ADAPTIVE_PAUSED = "adaptive_paused"
         const val KEY_COOL_ENABLED = "cool_enabled"
+        const val KEY_TEMP_PAUSE_ENABLED = "temp_pause_enabled"
+        const val KEY_TEMP_PAUSED = "temp_paused"
         const val KEY_LIMIT_SUPPORTED = "limit_supported"
         const val KEY_LIMIT_ENABLED = "limit_enabled"
         const val KEY_WATTS = "watts"

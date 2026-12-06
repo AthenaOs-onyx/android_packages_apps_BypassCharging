@@ -41,7 +41,8 @@ public class BootReceiver extends BroadcastReceiver {
         }
 
         ChargeLimit limit = new ChargeLimit(context);
-        if (limit.isEnabled() && !limit.apply()) {
+        if (CoolCharging.get(context).getFastChargeMode() == CoolCharging.FAST_MODE_LIMIT
+                && limit.isEnabled() && !limit.apply()) {
             Log.w(TAG, "Boot: fast charging limit not set (" + action + ")");
         }
     }

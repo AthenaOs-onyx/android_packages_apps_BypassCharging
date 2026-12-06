@@ -24,8 +24,14 @@ data class ChargingState(
     val blockedByOther: Boolean = false,
     /** Read back from the kernel: we vote to stop charging, but the driver still allows it. */
     val holdIgnored: Boolean = false,
+    /** Fast charging profile: Adaptive (<= 42 C), Limit Power, or Full Speed. */
+    val fastChargeMode: Int = FAST_MODE_ADAPTIVE,
+    /** Live mA cap applied by Adaptive Fast Charging, or 0 when unrestricted. */
+    val adaptiveLimitMa: Int = 0,
+    /** True while Adaptive Fast Charging's 42 °C ceiling is pausing battery charging. */
+    val adaptivePaused: Boolean = false,
     val coolEnabled: Boolean = false,
-    /** The heat pause is on, and whether it stops charging now. */
+    /** The heat pause is on, and whether any thermal pause stops charging now. */
     val tempPauseEnabled: Boolean = false,
     val tempPaused: Boolean = false,
     val limitSupported: Boolean = false,
@@ -38,6 +44,10 @@ data class ChargingState(
     companion object {
         const val MODE_SMART = 0
         const val MODE_BYPASS = 1
+
+        const val FAST_MODE_ADAPTIVE = 0
+        const val FAST_MODE_LIMIT = 1
+        const val FAST_MODE_FULL = 2
     }
 }
 
@@ -51,6 +61,8 @@ interface ChargingControl {
     fun setMode(mode: Int): String?
 
     fun setSmartLimit(limit: Int): String?
+
+    fun setFastChargeMode(mode: Int, watts: Int): String?
 
     fun setCool(enabled: Boolean): String?
 

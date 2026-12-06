@@ -33,6 +33,7 @@ class LocalChargingControl(context: Context) : ChargingControl {
         val vote = BypassHold.get(context).vote
         val plugged = (context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             ?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+        val fastMode = cool.getFastChargeMode()
         return ChargingState(
             installed = true,
             supported = supported,
@@ -48,11 +49,14 @@ class LocalChargingControl(context: Context) : ChargingControl {
             // The buck path charges the battery on any charger; quick only adds the charge pumps
             blockedByOther = plugged && vote != false && paths?.get("buck") == 0,
             holdIgnored = vote == false && paths != null && paths.values.any { it != 0 },
-            coolEnabled = cool.isEnabled(),
+            fastChargeMode = fastMode,
+            adaptiveLimitMa = cool.getActiveLimitMa(),
+            adaptivePaused = BypassHold.get(context).isAdaptivePaused,
+            coolEnabled = fastMode == ChargingState.FAST_MODE_ADAPTIVE,
             tempPauseEnabled = bypass.isTempPauseEnabled(),
             tempPaused = BypassHold.get(context).isTempPaused,
             limitSupported = limit.isSupported(),
-            limitEnabled = limit.isEnabled(),
+            limitEnabled = fastMode == ChargingState.FAST_MODE_LIMIT,
             watts = limit.getWatts(),
             minWatts = ChargeLimit.MIN_WATTS,
             maxWatts = ChargeLimit.MAX_WATTS,
@@ -81,16 +85,34 @@ class LocalChargingControl(context: Context) : ChargingControl {
         return if (ok) null else details(bypass.getLastError())
     }
 
-    override fun setCool(enabled: Boolean): String? =
-        if (cool.setEnabled(enabled)) null else context.getString(R.string.limit_failed)
+    override fun setFastChargeMode(mode: Int, watts: Int): String? {
+        if (mode !in ChargingState.FAST_MODE_ADAPTIVE..ChargingState.FAST_MODE_FULL) {
+            return "unknown fast charge mode $mode"
+        }
+        val limitOk = limit.set(mode == ChargingState.FAST_MODE_LIMIT, watts)
+        val coolOk = cool.setFastChargeMode(mode)
+        BypassHold.get(context).update()
+        return if (limitOk && coolOk) null else context.getString(R.string.limit_failed)
+    }
+
+    override fun setCool(enabled: Boolean): String? {
+        val target = if (enabled) ChargingState.FAST_MODE_ADAPTIVE
+        else if (limit.isEnabled()) ChargingState.FAST_MODE_LIMIT
+        else ChargingState.FAST_MODE_FULL
+        return setFastChargeMode(target, limit.getWatts())
+    }
 
     override fun setTempPause(enabled: Boolean): String? {
         val ok = bypass.setTempPause(enabled)
         return if (ok) null else details(bypass.getLastError())
     }
 
-    override fun setLimit(enabled: Boolean, watts: Int): String? =
-        if (limit.set(enabled, watts)) null else context.getString(R.string.limit_failed)
+    override fun setLimit(enabled: Boolean, watts: Int): String? {
+        val target = if (enabled) ChargingState.FAST_MODE_LIMIT
+        else if (cool.isAdaptiveActive()) ChargingState.FAST_MODE_ADAPTIVE
+        else ChargingState.FAST_MODE_FULL
+        return setFastChargeMode(target, watts)
+    }
 
     /**
      * The charge_enable node: one "<path> eff_client:<voter> <value>" line per charging path that

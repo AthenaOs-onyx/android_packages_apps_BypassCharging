@@ -12,7 +12,13 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.BatteryChargingFull
@@ -27,6 +33,7 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,8 +43,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -48,7 +59,6 @@ import dev.fakhrads.bypasscharging.ui.components.FooterText
 import dev.fakhrads.bypasscharging.ui.components.HeroCard
 import dev.fakhrads.bypasscharging.ui.components.HeroStat
 import dev.fakhrads.bypasscharging.ui.components.SettingSlider
-import dev.fakhrads.bypasscharging.ui.components.SettingSwitch
 import dev.fakhrads.bypasscharging.ui.components.SettingsCard
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -198,6 +208,70 @@ fun LazyListScope.chargingItems(ui: ChargingUi, notInstalled: Pair<String, Strin
         return
     }
 
+    item(key = "charging_speed") {
+        val adaptiveSummary = when {
+            !state.limitSupported -> stringResource(R.string.limit_not_supported)
+            state.adaptivePaused -> stringResource(R.string.fast_mode_adaptive_cooling)
+            state.adaptiveLimitMa > 0 -> {
+                val approxWatts = (state.adaptiveLimitMa * 42) / 10000
+                stringResource(R.string.fast_mode_adaptive_limiting, approxWatts)
+            }
+            else -> stringResource(R.string.fast_mode_adaptive_summary)
+        }
+        SettingsCard(title = stringResource(R.string.category_fast_charging), icon = Icons.Default.Speed) {
+            ChoiceList(
+                choices = listOf(
+                    Choice(
+                        ChargingState.FAST_MODE_ADAPTIVE,
+                        stringResource(R.string.fast_mode_adaptive_title),
+                        adaptiveSummary,
+                        Icons.Default.AcUnit
+                    ),
+                    Choice(
+                        ChargingState.FAST_MODE_LIMIT,
+                        stringResource(R.string.limit_on_title),
+                        if (state.limitSupported) {
+                            stringResource(R.string.limit_on_summary, state.watts)
+                        } else {
+                            stringResource(R.string.limit_not_supported)
+                        },
+                        Icons.Default.Bolt
+                    ),
+                    Choice(
+                        ChargingState.FAST_MODE_FULL,
+                        stringResource(R.string.fast_mode_full_title),
+                        stringResource(R.string.fast_mode_full_summary),
+                        Icons.Default.ElectricBolt
+                    ),
+                ),
+                selected = state.fastChargeMode,
+                enabled = state.limitSupported,
+                onSelect = { mode -> ui.act { setFastChargeMode(mode, state.watts) } }
+            )
+            AnimatedVisibility(visible = state.fastChargeMode == ChargingState.FAST_MODE_LIMIT) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    WattPresetRow(
+                        current = state.watts,
+                        min = state.minWatts,
+                        max = state.maxWatts,
+                        enabled = state.limitSupported,
+                        onSelect = { watts -> ui.act { setFastChargeMode(ChargingState.FAST_MODE_LIMIT, watts) } }
+                    )
+                    SettingSlider(
+                        title = stringResource(R.string.limit_watts_title),
+                        value = state.watts,
+                        min = state.minWatts,
+                        max = state.maxWatts,
+                        step = state.stepWatts,
+                        enabled = state.limitSupported,
+                        valueLabel = { "$it W" },
+                        onValueChange = { watts -> ui.act { setFastChargeMode(ChargingState.FAST_MODE_LIMIT, watts) } }
+                    )
+                }
+            }
+        }
+    }
+
     item(key = "charging_mode") {
         SettingsCard(title = stringResource(R.string.category_bypass_mode), icon = Icons.Default.Tune) {
             ChoiceList(
@@ -229,62 +303,6 @@ fun LazyListScope.chargingItems(ui: ChargingUi, notInstalled: Pair<String, Strin
                     enabled = state.supported,
                     valueLabel = { "$it%" },
                     onValueChange = { limit -> ui.act { setSmartLimit(limit) } }
-                )
-            }
-        }
-    }
-
-    item(key = "charging_speed") {
-        SettingsCard(title = stringResource(R.string.category_fast_charging), icon = Icons.Default.Speed) {
-            SettingSwitch(
-                title = stringResource(R.string.cool_title),
-                subtitle = stringResource(R.string.cool_summary),
-                checked = state.coolEnabled,
-                enabled = state.limitSupported,
-                icon = Icons.Default.AcUnit,
-                onCheckedChange = { enabled -> ui.act { setCool(enabled) } }
-            )
-            SettingSwitch(
-                title = stringResource(R.string.temp_pause_title),
-                subtitle = stringResource(R.string.temp_pause_summary),
-                checked = state.tempPauseEnabled,
-                enabled = state.supported,
-                icon = Icons.Default.Thermostat,
-                onCheckedChange = { enabled -> ui.act { setTempPause(enabled) } }
-            )
-            ChoiceList(
-                choices = listOf(
-                    Choice(
-                        false,
-                        stringResource(R.string.limit_off_title),
-                        stringResource(R.string.limit_off_summary),
-                        Icons.Default.ElectricBolt
-                    ),
-                    Choice(
-                        true,
-                        stringResource(R.string.limit_on_title),
-                        if (state.limitSupported) {
-                            stringResource(R.string.limit_on_summary, state.watts)
-                        } else {
-                            stringResource(R.string.limit_not_supported)
-                        },
-                        Icons.Default.Bolt
-                    ),
-                ),
-                selected = state.limitEnabled,
-                enabled = state.limitSupported,
-                onSelect = { enabled -> ui.act { setLimit(enabled, state.watts) } }
-            )
-            AnimatedVisibility(visible = state.limitEnabled) {
-                SettingSlider(
-                    title = stringResource(R.string.limit_watts_title),
-                    value = state.watts,
-                    min = state.minWatts,
-                    max = state.maxWatts,
-                    step = state.stepWatts,
-                    enabled = state.limitSupported,
-                    valueLabel = { "$it W" },
-                    onValueChange = { watts -> ui.act { setLimit(true, watts) } }
                 )
             }
         }
@@ -345,9 +363,10 @@ private fun ChargingHero(ui: ChargingUi) {
     val modeLabel = when {
         state == null || !state.installed -> null
         active -> stringResource(if (bypass) R.string.mode_bypass else R.string.mode_smart)
-        state.coolEnabled -> stringResource(R.string.cool_title)
-        state.limitEnabled -> "${state.watts} W"
-        else -> stringResource(R.string.limit_off_title)
+        state.fastChargeMode == ChargingState.FAST_MODE_ADAPTIVE ->
+            stringResource(R.string.fast_mode_adaptive_chip)
+        state.fastChargeMode == ChargingState.FAST_MODE_LIMIT -> "${state.watts} W"
+        else -> stringResource(R.string.fast_mode_full_chip)
     }
     HeroCard(
         title = title,
@@ -361,8 +380,11 @@ private fun ChargingHero(ui: ChargingUi) {
             HeroStat(stringResource(R.string.hero_stat_board), temp(reading.boardTemp)),
         ),
         chips = listOfNotNull(
-            modeLabel?.let { Icons.Default.Bolt to it },
+            modeLabel?.let {
+                (if (state?.fastChargeMode == ChargingState.FAST_MODE_ADAPTIVE && !active) Icons.Default.AcUnit else Icons.Default.Bolt) to it
+            },
             when {
+                state?.adaptivePaused == true -> Icons.Default.Thermostat to stringResource(R.string.fast_mode_adaptive_paused_chip)
                 state?.tempPaused == true -> Icons.Default.Thermostat to stringResource(R.string.temp_paused)
                 state?.holdIgnored == true -> Icons.Default.Error to stringResource(R.string.kernel_hold_ignored)
                 state?.blockedByOther == true -> Icons.Default.Error to stringResource(R.string.kernel_blocked)
@@ -373,6 +395,43 @@ private fun ChargingHero(ui: ChargingUi) {
         switchEnabled = state?.supported == true,
         onCheckedChange = { enabled -> ui.act { setBypass(enabled) } }
     )
+}
+
+@Composable
+private fun WattPresetRow(
+    current: Int,
+    min: Int,
+    max: Int,
+    enabled: Boolean,
+    onSelect: (Int) -> Unit,
+) {
+    val presets = listOf(15, 30, 45, 60).filter { it in min..max }
+    if (presets.isEmpty()) return
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        presets.forEach { watts ->
+            val selected = current == watts
+            Surface(
+                onClick = { onSelect(watts) },
+                enabled = enabled,
+                shape = CircleShape,
+                color = if (selected) colors.primary else colors.surfaceContainerHighest,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(
+                    text = "$watts W",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    color = if (selected) colors.onPrimary else colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+            }
+        }
+    }
 }
 
 /** Shows why the last change failed, with a button to copy it into a report. */

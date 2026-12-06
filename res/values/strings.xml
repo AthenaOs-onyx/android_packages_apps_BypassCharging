@@ -5,7 +5,7 @@
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name">Charging management</string>
-    <string name="settings_summary">Bypass charging, power limit and cool charging</string>
+    <string name="settings_summary">Adaptive fast charging, power limit and bypass</string>
     <string name="tile_label">Bypass charging</string>
     <string name="mode_smart">Smart</string>
     <string name="mode_bypass">Bypass</string>
@@ -25,6 +25,15 @@
     <string name="bypass_switch_title">Use bypass charging</string>
     <string name="category_bypass_mode">Bypass mode</string>
     <string name="category_fast_charging">Fast charging</string>
+    <string name="fast_mode_adaptive_title">Adaptive fast charging</string>
+    <string name="fast_mode_adaptive_summary">Smart thermal charging (Cool Charging built-in). Dynamically tunes speed to keep battery under 42 °C.</string>
+    <string name="fast_mode_adaptive_limiting">Thermal control active · limiting to ~<xliff:g id="watts">%1$d</xliff:g> W to stay under 42 °C</string>
+    <string name="fast_mode_adaptive_cooling">Cooling active · paused at 42 °C, resumes at 40.8 °C</string>
+    <string name="fast_mode_adaptive_chip">Adaptive ≤42°C</string>
+    <string name="fast_mode_adaptive_paused_chip">Cooling · 42°C limit</string>
+    <string name="fast_mode_full_title">Full speed fast charging</string>
+    <string name="fast_mode_full_summary">Maximum charging speed without software thermal slowdown</string>
+    <string name="fast_mode_full_chip">Full speed</string>
     <string name="cool_title">Cool charging</string>
     <string name="cool_summary">Slows fast charging once the battery passes 40 °C, so it stays around 42 °C. Charging takes a little longer when the phone is warm.</string>
     <string name="temp_pause_title">Pause when hot</string>
@@ -48,5 +57,5 @@
     <string name="hero_stat_board">Board</string>
     <string name="hero_charging_title">Charging at <xliff:g id="watts">%1$.1f</xliff:g> W</string>
     <string name="hero_charging_detail"><xliff:g id="volts">%1$.2f</xliff:g> V · <xliff:g id="amps">%2$.2f</xliff:g> A</string>
-    <string name="footer">Smart mode stays on after a reboot; Bypass mode turns itself off. While it holds, the battery is not charged and the charger keeps running the phone at its full input power; Settings &gt; Battery &gt; Charging control is not used.\n\nThe power limit stays on after a reboot. It caps the power going into the battery, so the charger itself draws a little more. Overheating protection can still slow charging down further.\n\nCool charging steps the current down from 40 °C (10 A, then 7 A at 41 °C, 4.5 A at 42 °C and 2.5 A from 43 °C) and lifts the limit again as the battery cools.</string>
+    <string name="footer">Adaptive fast charging combines smart thermal control with Cool Charging: it runs at full speed while cool, predicts fast temperature rise from 38 °C, tapers current smoothly, and holds a hard 42 °C ceiling (pausing battery charge briefly if needed while running the phone from the charger).\n\nLimit power caps charging power at your chosen wattage and stays active after a reboot. Full speed lifts software limits for maximum charging speed.\n\nSmart mode stays on after a reboot; Bypass mode turns itself off while running the phone directly from the charger.</string>
 </resources>

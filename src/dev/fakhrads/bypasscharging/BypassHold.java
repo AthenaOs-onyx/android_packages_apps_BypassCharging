@@ -58,9 +58,14 @@ final class BypassHold {
     static final String KEY_TEMP_PAUSE = "temp_pause";
 
     // Battery temperature, in tenths of °C, at which the heat pause stops charging and below which
-    // it resumes: above where cool charging's last step (43 °C, 2.5 A) has already slowed it
+    // it resumes: above where cool charging's last step has already slowed it
     static final int TEMP_PAUSE_AT = 430;
     static final int TEMP_RESUME_BELOW = 400;
+
+    // Hard 42 °C thermal ceiling for Adaptive Fast Charging: if warm ambient or heavy load still
+    // brings the battery to 42.0 °C despite the 1.2 A floor, pause charging cleanly until 40.8 °C.
+    static final int ADAPTIVE_PAUSE_AT = 420;
+    static final int ADAPTIVE_RESUME_BELOW = 408;
 
     private static BypassHold sInstance;
 
@@ -70,8 +75,10 @@ final class BypassHold {
 
     // Guarded by this; null until the first write
     private Boolean mCharging;
-    // Guarded by this: the heat pause stops charging now
+    // Guarded by this: the manual heat pause stops charging now
     private boolean mTempPaused;
+    // Guarded by this: Adaptive Fast Charging's 42 °C thermal ceiling pauses charging now
+    private boolean mAdaptivePaused;
 
     private final BroadcastReceiver mReceiver = new BroadcastReceiver() {
         @Override
@@ -107,9 +114,14 @@ final class BypassHold {
         return mCharging;
     }
 
-    /** The heat pause stops charging now. */
+    /** Any thermal pause (manual heat pause or Adaptive 42 °C ceiling) stops charging now. */
     synchronized boolean isTempPaused() {
-        return mTempPaused;
+        return mTempPaused || mAdaptivePaused;
+    }
+
+    /** Adaptive Fast Charging's 42 °C thermal ceiling is actively pausing charging. */
+    synchronized boolean isAdaptivePaused() {
+        return mAdaptivePaused;
     }
 
     /** Applies the saved state now; @return false if the kernel vote could not be written. */
@@ -148,10 +160,19 @@ final class BypassHold {
         } else if (temp < TEMP_RESUME_BELOW) {
             mTempPaused = false;
         }
+        boolean adaptiveActive = CoolCharging.get(mContext).isAdaptiveActive();
+        if (!adaptiveActive || temp == Integer.MIN_VALUE) {
+            mAdaptivePaused = false;
+        } else if (temp >= ADAPTIVE_PAUSE_AT) {
+            mAdaptivePaused = true;
+        } else if (temp <= ADAPTIVE_RESUME_BELOW) {
+            mAdaptivePaused = false;
+        }
+        boolean heatPaused = mTempPaused || mAdaptivePaused;
         boolean charging;
         if (level >= 0 && level < BypassCharging.ALWAYS_CHARGE_BELOW) {
             charging = true;
-        } else if (mTempPaused) {
+        } else if (heatPaused) {
             charging = false;
         } else if (limit < 0 || level < 0) {
             charging = true;
@@ -170,7 +191,8 @@ final class BypassHold {
             return false;
         }
         Log.i(TAG, "Battery " + level + "% " + temp / 10f + " °C, hold " + limit + "%"
-                + (mTempPaused ? ", paused for heat: " : ": ")
+                + (mAdaptivePaused ? ", adaptive 42 C ceiling: "
+                        : mTempPaused ? ", paused for heat: " : ": ")
                 + (charging ? "charging" : "running from the charger"));
         mCharging = charging;
         return true;
