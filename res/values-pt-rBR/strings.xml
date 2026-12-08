@@ -38,4 +38,20 @@
     <string name="hero_stat_board">Placa</string>
     <string name="hero_charging_title">Carregando a %1$.1f W</string>
     <string name="footer">O modo Inteligente continua ativo após reiniciar; o modo Bypass se desativa sozinho. Enquanto está ativo, a bateria não carrega e o carregador mantém o telefone funcionando com a potência de entrada total; Configurações &gt; Bateria &gt; Controle de carregamento não é usado.\n\nO limite de potência continua ativo após reiniciar. Ele limita a potência que entra na bateria, então o próprio carregador consome um pouco mais. A proteção contra superaquecimento ainda pode desacelerar mais o carregamento.\n\nO carregamento frio reduz a corrente em etapas a partir de 40 °C (10 A, depois 7 A a 41 °C, 4.5 A a 42 °C e 2.5 A a partir de 43 °C) e volta a liberar o limite conforme a bateria esfria.</string>
+    <string name="subtitle_game_hold">Mantida em %1$d%% para um jogo</string>
+    <string name="kernel_blocked">Interrompido pelo sistema</string>
+    <string name="kernel_hold_ignored">O driver não aplicou a retenção</string>
+    <string name="smart_limit_title">Carregar até</string>
+    <string name="fast_mode_adaptive_title">Carregamento rápido adaptável</string>
+    <string name="fast_mode_adaptive_summary">Carregamento térmico inteligente (carregamento frio incluído). Ajusta a velocidade para manter a bateria abaixo de 42 °C.</string>
+    <string name="fast_mode_adaptive_limiting">Controle térmico ativo · limitando a ~%1$d W para ficar abaixo de 42 °C</string>
+    <string name="fast_mode_adaptive_cooling">Resfriamento ativo · pausado a 42 °C, volta a 40,8 °C</string>
+    <string name="fast_mode_adaptive_chip">Adaptável ≤42 °C</string>
+    <string name="fast_mode_adaptive_paused_chip">Resfriando · limite de 42 °C</string>
+    <string name="fast_mode_full_title">Carregamento rápido na velocidade máxima</string>
+    <string name="fast_mode_full_summary">Velocidade máxima de carregamento, sem redução térmica por software</string>
+    <string name="fast_mode_full_chip">Velocidade máxima</string>
+    <string name="temp_pause_title">Pausar quando estiver quente</string>
+    <string name="temp_pause_summary">Para de carregar a bateria a partir de 43 °C e volta a carregar abaixo de 40 °C. Enquanto isso, o telefone continua funcionando pelo carregador.</string>
+    <string name="temp_paused">Pausado, bateria quente</string>
 </resources>
